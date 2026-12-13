@@ -44,8 +44,14 @@ def create_version(db: Session, drawing: Drawing, user: User | None, original: s
     stored_name, sha = save_bytes(data, ext)
     status, pages, text, analysis = analyze_file(stored_path(stored_name), ext)
     version_no = (max((v.version_no for v in drawing.versions), default=0)) + 1
+    if not version_label:
+        used = {v.version_label for v in drawing.versions}
+        n = version_no
+        while next_label(n) in used:
+            n += 1
+        version_label = next_label(n)
     version = DrawingVersion(
-        drawing=drawing, version_no=version_no, version_label=(version_label or next_label(version_no)).strip()[:20],
+        drawing=drawing, version_no=version_no, version_label=version_label.strip()[:20],
         original_filename=original, stored_name=stored_name, file_ext=ext, file_size=len(data), sha256=sha,
         page_count=pages, extracted_text=text, analysis=analysis, analysis_status=status, change_note=change_note,
         uploaded_by=user.id if user else None, created_at=created_at or datetime.utcnow(),
