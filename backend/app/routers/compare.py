@@ -21,7 +21,7 @@ def compare(left: int, right: int, request: Request, db: Session = Depends(get_d
             user: User = Depends(require(DRAWING_READ))):
     lv, rv = get_version_or_404(db, user, left), get_version_or_404(db, user, right)
     result = compare_versions(lv, rv)
-    log_activity(db, user, "drawing_compare", "drawing", lv.drawing_id,
+    log_activity(db, user, "drawing_compare", "compare", None,
                  f"도면 비교: {lv.drawing.drawing_no}({lv.version_label}) ↔ {rv.drawing.drawing_no}({rv.version_label})",
                  request=request)
     db.commit()
