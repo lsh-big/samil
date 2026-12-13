@@ -61,7 +61,7 @@ def _strip_particle(token: str) -> str:
     return token
 
 
-def parse_query(db: Session, query: str) -> ParsedQuery:
+def parse_query(drawings: list[Drawing], query: str) -> ParsedQuery:
     parsed = ParsedQuery()
     text = query.strip()
     if not text:
@@ -84,7 +84,7 @@ def parse_query(db: Session, query: str) -> ParsedQuery:
 
     lower = remaining.lower()
     known: dict[str, set[str]] = {
-        f: {v for (v,) in db.query(getattr(Drawing, f)).filter(Drawing.is_deleted.is_(False)).distinct() if v}
+        f: {getattr(d, f) for d in drawings if getattr(d, f)}
         for f in ("export_country", "customer", "inverter_maker", "drawing_type", "product_model", "drawing_no")
     }
     for alias, country in COUNTRY_ALIASES.items():
@@ -163,8 +163,8 @@ def score_drawing(drawing: Drawing, conditions: list[Condition]) -> dict:
     return {"score": score, "earned_weight": earned_total, "total_weight": weight_total, "reasons": reasons}
 
 
-def build_conditions(db: Session, query: str, filters: dict) -> ParsedQuery:
-    parsed = parse_query(db, query)
+def build_conditions(drawings: list[Drawing], query: str, filters: dict) -> ParsedQuery:
+    parsed = parse_query(drawings, query)
     numeric_ops = {"floors_min": ("floors", "gte"), "floors_max": ("floors", "lte"), "floors": ("floors", "eq"),
                    "rated_load_kg": ("rated_load_kg", "eq"), "speed_mps": ("speed_mps", "eq")}
     for key, (fname, op) in numeric_ops.items():

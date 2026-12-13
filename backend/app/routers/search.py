@@ -17,13 +17,14 @@ router = APIRouter(prefix="/api/search", tags=["search"])
 @router.post("/drawings")
 def search(body: SearchRequest, request: Request, db: Session = Depends(get_db),
            user: User = Depends(require(DRAWING_READ))):
-    parsed = build_conditions(db, body.query, body.filters)
+    drawings = visible_drawings(db, user).all()
+    parsed = build_conditions(drawings, body.query, body.filters)
     conditions = [{"condition": c.describe(), "field": c.field, "source": c.source, "weight": c.weight}
                   for c in parsed.conditions]
     if not parsed.conditions:
         return {"conditions": [], "ignored_terms": parsed.ignored_terms, "results": [], "total": 0,
                 "message": "검색 조건을 인식하지 못했습니다. 도면명, 층수, 국가 등의 조건을 입력하세요."}
-    results = search_drawings(visible_drawings(db, user).all(), parsed.conditions, body.limit)
+    results = search_drawings(drawings, parsed.conditions, body.limit)
     favs = favorite_ids(db, user)
     log_activity(db, user, "drawing_search", "search", None, f"도면 검색: {body.query or '(필터 검색)'}",
                  {"conditions": conditions, "result_count": len(results)}, request)
