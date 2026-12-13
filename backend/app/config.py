@@ -1,5 +1,7 @@
 import json
+import os
 import secrets
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -34,11 +36,19 @@ class Settings(BaseSettings):
 
 def _local_secret_key() -> str:
     path = BASE_DIR / "data" / ".secret_key"
-    if path.exists():
-        return path.read_text(encoding="utf-8").strip()
     path.parent.mkdir(parents=True, exist_ok=True)
     key = secrets.token_urlsafe(48)
-    path.write_text(key, encoding="utf-8")
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        for _ in range(50):
+            existing = path.read_text(encoding="utf-8").strip()
+            if existing:
+                return existing
+            time.sleep(0.01)
+        raise RuntimeError(f"Empty secret key file: {path}")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(key)
     return key
 
 
