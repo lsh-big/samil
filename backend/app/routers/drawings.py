@@ -286,9 +286,12 @@ def history(drawing_id: int, db: Session = Depends(get_db), user: User = Depends
 @router.get("/versions/{version_id}/preview")
 def preview_info(version_id: int, db: Session = Depends(get_db), user: User = Depends(require(DRAWING_READ))):
     v = get_version_or_404(db, user, version_id)
-    return {"version_id": v.id, "file_ext": v.file_ext, "previewable": v.file_ext in SUPPORTED_PREVIEW,
-            "page_count": v.page_count if v.file_ext == "pdf" else (1 if v.file_ext in SUPPORTED_PREVIEW else 0),
-            "message": None if v.file_ext in SUPPORTED_PREVIEW else
+    pdf_failed = v.file_ext == "pdf" and not v.page_count
+    previewable = v.file_ext in SUPPORTED_PREVIEW and not pdf_failed
+    return {"version_id": v.id, "file_ext": v.file_ext, "previewable": previewable,
+            "page_count": v.page_count if v.file_ext == "pdf" else (1 if previewable else 0),
+            "message": None if previewable else
+            "PDF 분석에 실패해 미리보기를 제공할 수 없습니다. 원본을 다운로드하여 확인하세요." if pdf_failed else
             ("DWG 미리보기는 지원하지 않습니다. 원본을 다운로드하여 CAD 프로그램에서 확인하세요." if v.file_ext == "dwg"
              else "DXF는 도면 이미지 미리보기 대신 추출된 레이어·블록·텍스트 정보를 제공합니다.")}
 
