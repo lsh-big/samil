@@ -53,7 +53,14 @@ async def read_upload(upload: UploadFile, allowed: set[str]) -> tuple[str, str, 
     ext = file_ext(original)
     if ext not in allowed:
         raise HTTPException(400, f"지원하지 않는 파일 형식입니다: .{ext or '?'} (허용: {', '.join(sorted(allowed))})")
-    data = await upload.read()
+    max_bytes = get_settings().max_upload_mb * 1024 * 1024
+    chunks, size = [], 0
+    while chunk := await upload.read(1024 * 1024):
+        size += len(chunk)
+        if size > max_bytes:
+            raise HTTPException(413, f"파일 크기는 최대 {get_settings().max_upload_mb}MB입니다.")
+        chunks.append(chunk)
+    data = b"".join(chunks)
     validate_content(ext, data)
     return original, ext, data
 
