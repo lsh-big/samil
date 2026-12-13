@@ -85,7 +85,10 @@ def compare_versions(lv: DrawingVersion, rv: DrawingVersion) -> dict:
     }
     text_capable = {"pdf", "dxf"}
     if lv.file_ext in text_capable and rv.file_ext in text_capable:
-        result["text"] = compare_text(lv.extracted_text, rv.extracted_text)
+        if lv.analysis_status == rv.analysis_status == "analyzed":
+            result["text"] = compare_text(lv.extracted_text, rv.extracted_text)
+        else:
+            result["limitations"].append("한쪽 이상의 파일 분석에 실패해 텍스트 비교를 생략했습니다.")
     else:
         result["limitations"].append("한쪽 이상이 텍스트 추출 미지원 형식(DWG/이미지)이므로 텍스트 비교를 생략했습니다.")
     if lv.file_ext == "dxf" and rv.file_ext == "dxf" and lv.analysis_status == rv.analysis_status == "analyzed":
