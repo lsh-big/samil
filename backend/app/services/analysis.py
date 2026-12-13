@@ -58,10 +58,15 @@ def analyze_file(path: Path, ext: str) -> tuple[str, int, str, dict]:
     return "none", 0, "", {}
 
 
+MAX_PREVIEW_PIXELS = 25_000_000
+
+
 def render_pdf_page(path: Path, page_no: int, zoom: float) -> bytes:
     with fitz.open(path) as doc:
         if page_no < 1 or page_no > len(doc):
             raise IndexError(page_no)
         page = doc[page_no - 1]
+        area = max(page.rect.width * page.rect.height, 1.0)
+        zoom = min(zoom, (MAX_PREVIEW_PIXELS / area) ** 0.5)
         pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
         return pix.tobytes("png")
