@@ -134,3 +134,36 @@ def test_user_management(client, auth):
     assert client.post("/api/auth/login", json={"username": "newuser", "password": "Password123"}).status_code == 200
     client.put(f"/api/users/{uid}", json={"is_active": False}, headers=h)
     assert client.post("/api/auth/login", json={"username": "newuser", "password": "Password123"}).status_code == 403
+
+
+def test_search_query_parsing_edge_cases(client, auth):
+    r = client.post("/api/search/drawings", json={"query": "10층 이상 20층 이하 1,350 kg"}, headers=auth()).json()
+    conds = [c["condition"] for c in r["conditions"]]
+    assert sum("층" in c for c in conds) == 2
+    assert any("1350" in c for c in conds)
+    for item in r["results"]:
+        floors = item["drawing"]["floors"]
+        if item["score"] == 100:
+            assert 10 <= floors <= 20
+
+
+def test_password_byte_limit_and_version_review_reset(client, auth):
+    h = auth()
+    r = client.post("/api/users", json={"username": "longpw", "full_name": "x", "role": "viewer", "password": "가" * 25}, headers=h)
+    assert r.status_code == 422
+    meta = {"drawing_no": "T-REVIEW-1", "title": "검토 테스트"}
+    d = client.post("/api/drawings", data={"metadata": json.dumps(meta)},
+                    files={"file": ("a.pdf", make_pdf("A"), "application/pdf")}, headers=h).json()
+    v = client.post(f"/api/drawings/{d['id']}/versions", data={"change_note": "c", "version_label": "C"},
+                    files={"file": ("b.pdf", make_pdf("B"), "application/pdf")}, headers=h).json()
+    assert v["version_label"] == "C"
+    assert client.patch(f"/api/drawings/{d['id']}/review", json={"status": "검토 중"}, headers=h).status_code == 200
+    v2 = client.post(f"/api/drawings/{d['id']}/versions", data={"change_note": "d"},
+                     files={"file": ("c.pdf", make_pdf("C2"), "application/pdf")}, headers=h).json()
+    assert v2["version_label"] == "D"
+    assert client.get(f"/api/drawings/{d['id']}", headers=h).json()["review_status"] == "작성 중"
+
+
+def test_dashboard_activity_scoped_without_permission(client, auth):
+    data = client.get("/api/dashboard", headers=auth("viewer")).json()
+    assert all(a["user"] == data["recent_activity"][0]["user"] for a in data["recent_activity"])
