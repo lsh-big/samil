@@ -177,7 +177,7 @@ export default function DrawingDetail() {
       {modal === 'edit' && <EditModal d={d} options={options.data} error={error} onClose={() => setModal(null)} onSave={(p) => run(() => api.put(`/api/drawings/${d.id}`, p))} canRestrict={can('drawing:restricted')} canAi={can('settings:manage')} />}
       {modal === 'version' && <VersionModal error={error} onClose={() => setModal(null)} onSave={(fd) => run(() => api.post(`/api/drawings/${d.id}/versions`, fd))} />}
       {modal === 'review' && <ReviewModal current={d.review_status} canReview={can('drawing:review')} canWrite={can('drawing:write')} error={error}
-        onClose={() => setModal(null)} onSave={(status, comment) => run(() => api.patch(`/api/drawings/${d.id}/review`, { status, comment }))} />}
+        onClose={() => setModal(null)} onSave={(status, comment) => run(() => api.patch(`/api/drawings/${d.id}/review`, { status, comment, version_id: d.current_version?.id }))} />}
       {modal === 'delete' && (
         <Modal title="도면 삭제" onClose={() => setModal(null)} footer={<><button className="btn-secondary" onClick={() => setModal(null)}>취소</button>
           <button className="btn-danger" onClick={() => api.del(`/api/drawings/${d.id}`).then(() => navigate('/drawings')).catch((e) => setError(e.message))}>삭제</button></>}>

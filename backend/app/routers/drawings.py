@@ -252,6 +252,8 @@ def update_review(drawing_id: int, body: ReviewUpdate, request: Request, db: Ses
     needed = DRAWING_REVIEW if body.status in reviewer_only else DRAWING_WRITE
     if not has_permission(user.role, needed):
         raise HTTPException(403, f"'{body.status}' 상태로 변경할 권한이 없습니다.")
+    if body.status == "승인 완료" and body.version_id != drawing.current_version_id:
+        raise HTTPException(409, "검토한 버전이 최신 버전이 아닙니다. 최신 버전을 확인한 뒤 다시 승인하세요.")
     old = drawing.review_status
     drawing.review_status = body.status
     drawing.updated_at = datetime.utcnow()

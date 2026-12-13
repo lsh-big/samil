@@ -162,6 +162,10 @@ def test_password_byte_limit_and_version_review_reset(client, auth):
                      files={"file": ("c.pdf", make_pdf("C2"), "application/pdf")}, headers=h).json()
     assert v2["version_label"] == "D"
     assert client.get(f"/api/drawings/{d['id']}", headers=h).json()["review_status"] == "작성 중"
+    approve = {"status": "승인 완료", "version_id": v["id"]}
+    assert client.patch(f"/api/drawings/{d['id']}/review", json=approve, headers=h).status_code == 409
+    approve["version_id"] = v2["id"]
+    assert client.patch(f"/api/drawings/{d['id']}/review", json=approve, headers=h).status_code == 200
 
 
 def test_dashboard_activity_scoped_without_permission(client, auth):

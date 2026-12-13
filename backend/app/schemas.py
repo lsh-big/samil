@@ -86,6 +86,7 @@ class DrawingUpdate(BaseModel):
 class ReviewUpdate(BaseModel):
     status: str
     comment: str = ""
+    version_id: int | None = None
 
 
 class SearchRequest(BaseModel):
