@@ -10,11 +10,11 @@ export function usePageImage(versionId: number | undefined, page: number, zoom: 
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
+    setUrl(null)
+    setError(null)
     if (!versionId) return
     let objectUrl: string | null = null
     let cancelled = false
-    setUrl(null)
-    setError(null)
     api.blob(`/api/drawings/versions/${versionId}/pages/${page}?zoom=${zoom}`)
       .then((b) => {
         if (cancelled) return
@@ -80,7 +80,8 @@ export default function FilePreview({ version, height = 'h-[70vh]', page: contro
         </div>
       </div>
       <div className={`${height} overflow-auto rounded-md border border-slate-200 bg-slate-200/60 dark:border-navy-700 dark:bg-navy-950`}>
-        {error ? <div className="p-6 text-sm text-red-600">{error}</div>
+        {page > pages ? <div className="p-6 text-center text-sm text-slate-500">이 파일은 {pages}페이지까지 있습니다.</div>
+          : error ? <div className="p-6 text-sm text-red-600">{error}</div>
           : url ? <img src={url} alt={`${version.original_filename} ${page}페이지`} style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} className="mx-auto block bg-white" />
           : <Spinner label="페이지 렌더링 중..." />}
       </div>
