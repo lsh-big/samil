@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import PROJECT_STATUSES, ActivityLog, Drawing, Part, Project, TechDocument, User
-from ..permissions import DRAWING_READ
+from ..permissions import ACTIVITY_READ, DRAWING_READ, has_permission
 from ..schemas import activity_out, drawing_out, iso, project_out
 from ..security import require
 from .deps import visible_drawings
@@ -51,6 +51,9 @@ def dashboard(db: Session = Depends(get_db), user: User = Depends(require(DRAWIN
                .filter(ActivityLog.action.in_(["drawing_create", "drawing_update", "drawing_version", "drawing_review",
                                                "drawing_approve"]), ActivityLog.entity_id.in_(visible_ids or {-1}))
                .order_by(ActivityLog.created_at.desc()).limit(8))
+    activity = db.query(ActivityLog)
+    if not has_permission(user.role, ACTIVITY_READ):
+        activity = activity.filter(ActivityLog.user_id == user.id)
     review_projects = (db.query(Project).filter(Project.status.in_(["설계 검토", "수정 요청"]))
                        .order_by(Project.due_date.asc()).limit(6))
 
@@ -73,6 +76,6 @@ def dashboard(db: Session = Depends(get_db), user: User = Depends(require(DRAWIN
                               "is_demo": t.is_demo, "created_at": iso(t.created_at)}
                              for t in db.query(TechDocument).order_by(TechDocument.created_at.desc()).limit(6)],
         "review_projects": [project_out(p) for p in review_projects],
-        "recent_activity": [activity_out(a) for a in db.query(ActivityLog).order_by(ActivityLog.created_at.desc()).limit(10)],
+        "recent_activity": [activity_out(a) for a in activity.order_by(ActivityLog.created_at.desc()).limit(10)],
         "generated_at": iso(datetime.utcnow()),
     }
