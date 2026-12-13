@@ -63,7 +63,14 @@ export default function Compare() {
   const [params, setParams] = useSearchParams()
   const left = params.get('left') ?? ''
   const right = params.get('right') ?? ''
-  const drawings = useAsync(() => api.get<Paged<Drawing>>('/api/drawings?size=100&sort=drawing_no'), [])
+  const drawings = useAsync(async () => {
+    const items: Drawing[] = []
+    for (let page = 1; ; page++) {
+      const res = await api.get<Paged<Drawing>>(`/api/drawings?size=100&sort=drawing_no&page=${page}`)
+      items.push(...res.items)
+      if (!res.items.length || items.length >= res.total) return { ...res, items }
+    }
+  }, [])
   const result = useAsync(() => (left && right ? api.get<CompareResult>(`/api/compare?left=${left}&right=${right}`) : Promise.resolve(null)), [left, right])
   const [page, setPage] = useState(1)
   const [zoom, setZoom] = useState(1)
