@@ -227,7 +227,7 @@ async def add_version(
         raise HTTPException(409, f"이미 존재하는 버전명입니다: {label}")
     original, ext, data = await read_upload(file, DRAWING_EXTENSIONS)
     version = create_version(db, drawing, user, original, ext, data, change_note.strip(), label)
-    if drawing.review_status == "승인 완료":
+    if drawing.review_status != "작성 중":
         drawing.review_status = "작성 중"
     log_activity(db, user, "drawing_version", "drawing", drawing.id,
                  f"새 버전 등록: {drawing.drawing_no} 버전 {version.version_label} - {change_note.strip()}",

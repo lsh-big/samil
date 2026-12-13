@@ -231,7 +231,7 @@ function VersionModal({ error, onClose, onSave }: { error: string | null; onClos
         <Field label="파일 *"><input type="file" className="input" accept=".pdf,.dxf,.dwg,.png,.jpg,.jpeg" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
         <Field label="버전명 (비우면 자동: A, B, C...)"><input className="input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={20} /></Field>
         <Field label="변경 사유 *"><textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <p className="text-xs text-slate-500">기존 버전과 원본 파일은 그대로 보존됩니다. 승인 완료 도면에 새 버전을 등록하면 검토 상태가 '작성 중'으로 바뀝니다.</p>
+        <p className="text-xs text-slate-500">기존 버전과 원본 파일은 그대로 보존됩니다. 새 버전을 등록하면 검토 상태가 '작성 중'으로 바뀌며, 다시 검토 요청해야 합니다.</p>
       </form>
     </Modal>
   )
