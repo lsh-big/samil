@@ -68,14 +68,13 @@ def parse_query(drawings: list[Drawing], query: str) -> ParsedQuery:
         return parsed
     remaining = text
 
-    m = re.search(r"(\d+)\s*층\s*(이상|이하|초과|미만)?", text)
-    if m:
+    for m in re.finditer(r"(\d+)\s*층\s*(이상|이하|초과|미만)?", text):
         op = {"이상": "gte", "이하": "lte", "초과": "gt", "미만": "lt"}.get(m.group(2) or "", "eq")
         parsed.conditions.append(Condition("floors", int(m.group(1)), op, "query"))
         remaining = remaining.replace(m.group(0), " ")
-    m = re.search(r"(\d+)\s*kg", text, re.I)
+    m = re.search(r"(\d{1,3}(?:,\d{3})+|\d+)\s*kg", text, re.I)
     if m:
-        parsed.conditions.append(Condition("rated_load_kg", int(m.group(1)), "eq", "query"))
+        parsed.conditions.append(Condition("rated_load_kg", int(m.group(1).replace(",", "")), "eq", "query"))
         remaining = remaining.replace(m.group(0), " ")
     m = re.search(r"(\d+(?:\.\d+)?)\s*m/s", text, re.I)
     if m:
