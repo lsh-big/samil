@@ -300,7 +300,7 @@ def preview_page(version_id: int, page_no: int, zoom: float = Query(1.5, ge=0.5,
         png = render_pdf_page(path, page_no, zoom)
     except IndexError:
         raise HTTPException(404, "페이지 번호가 범위를 벗어났습니다.")
-    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/versions/{version_id}/download")
